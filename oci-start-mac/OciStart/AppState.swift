@@ -33,6 +33,12 @@ final class AppState: ObservableObject {
     // MARK: - VPS Monitor (reuses instances list)
     @Published var vpsLoading = false
 
+    // MARK: - Header State
+    @Published var currentUsername: String = ""
+    @Published var unreadNotifCount: Int = 0
+    @Published var hasUpdate: Bool = false
+    @Published var latestVersion: String? = nil
+
     // MARK: - Global UI
     @Published var errorMessage: String?
     @Published var toastMessage: String?
@@ -80,11 +86,36 @@ final class AppState: ObservableObject {
         instances = []; tenants = []; memos = []; dashboardStats = nil
     }
 
+    func loadHeaderData() async {
+        async let userTask: () = loadCurrentUser()
+        async let notifTask: () = loadUnreadCount()
+        async let versionTask: () = loadVersionCheck()
+        _ = await (userTask, notifTask, versionTask)
+    }
+
+    private func loadCurrentUser() async {
+        guard let info = try? await network.getCurrentUser(baseURL: serverURL) else { return }
+        currentUsername = info.nickname ?? info.username ?? ""
+    }
+
+    private func loadUnreadCount() async {
+        guard let count = try? await network.getUnreadCount(baseURL: serverURL) else { return }
+        unreadNotifCount = count
+    }
+
+    private func loadVersionCheck() async {
+        guard let result = try? await network.checkVersion(baseURL: serverURL) else { return }
+        hasUpdate = result.hasNewVersion ?? false
+        latestVersion = result.latestVersion
+    }
+
     private func loadInitialData() async {
         async let a: () = loadInstances()
         async let b: () = loadTenants()
         async let c: () = loadDashboard()
-        _ = await (a, b, c)
+        async let d: () = loadHeaderData()
+        async let e: () = loadAllTenants()
+        _ = await (a, b, c, d, e)
     }
 
     // MARK: - Dashboard
@@ -150,6 +181,11 @@ final class AppState: ObservableObject {
 
     func loadAllTenants() async {
         allTenants = (try? await network.getAllTenants(baseURL: serverURL)) ?? []
+    }
+
+    var activeCloudTypes: Set<Int> {
+        let types = Set(allTenants.compactMap { $0.cloudType })
+        return types.isEmpty ? [1] : types
     }
 
     func deleteTenant(_ id: Int64) async {
@@ -226,9 +262,9 @@ final class AppState: ObservableObject {
         apiTokenStatus = try? await network.getApiTokenStatus(baseURL: serverURL)
     }
 
-    func generateApiToken() async {
+    func generateApiToken(tokenName: String = "", expirationDays: Int = 30, description: String = "") async {
         do {
-            apiTokenStatus = try await network.generateApiToken(baseURL: serverURL)
+            apiTokenStatus = try await network.generateApiToken(baseURL: serverURL, tokenName: tokenName, expirationDays: expirationDays, description: description)
             showToast("Token 已生成")
         } catch { errorMessage = error.localizedDescription }
     }

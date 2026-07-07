@@ -72,12 +72,15 @@ final class NetworkService {
         guard let url = URL(string: "\(baseURL)/api/send-verification-code") else { throw NetworkError.invalidURL }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
-        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
-        var comps = URLComponents()
-        comps.queryItems = [URLQueryItem(name: "username", value: username)]
-        req.httpBody = comps.percentEncodedQuery?.data(using: .utf8)
-        let (_, _) = try await session.compatData(for: req)
+        req.httpBody = try? JSONEncoder().encode(["username": username])
+        let (data, response) = try await session.compatData(for: req)
+        guard let http = response as? HTTPURLResponse else { throw NetworkError.invalidResponse }
+        if http.statusCode != 200 {
+            let msg = String(data: data, encoding: .utf8) ?? "发送失败"
+            throw NetworkError.serverError(msg)
+        }
     }
 
     func fetchLoginConfig(baseURL: String) async throws -> (messageEnabled: Bool, mfaEnabled: Bool) {
@@ -89,6 +92,68 @@ final class NetworkService {
         let msgOn = (try? JSONDecoder().decode(Bool.self, from: md)) ?? false
         let mfaOn = (try? JSONDecoder().decode(Bool.self, from: mfd)) ?? false
         return (msgOn, mfaOn)
+    }
+
+    func fetchLoginPageFlags(baseURL: String) async -> LoginPageFlags {
+        guard let html = try? await fetchLoginPage(baseURL: baseURL) else { return LoginPageFlags() }
+        return LoginPageFlags(
+            allowRegister: html.contains("id=\"registerForm\""),
+            githubEnabled: html.contains("id=\"githubLoginBtn\""),
+            googleEnabled: html.contains("id=\"googleLoginBtn\"")
+        )
+    }
+
+    func fetchOAuthURL(baseURL: String, provider: String) async throws -> String {
+        guard let url = URL(string: "\(baseURL)/api/\(provider)/login/url") else { throw NetworkError.invalidURL }
+        var req = URLRequest(url: url)
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+        let (data, response) = try await session.compatData(for: req)
+        try checkHTTP(response)
+        let resp: GenericResponse<String> = try decode(data)
+        guard let oauthURL = resp.data, !oauthURL.isEmpty else {
+            throw NetworkError.serverError("未获取到 OAuth 地址")
+        }
+        return oauthURL
+    }
+
+    func sendResetCode(baseURL: String, username: String) async throws {
+        guard let url = URL(string: "\(baseURL)/api/send-reset-code") else { throw NetworkError.invalidURL }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+        req.httpBody = try? JSONEncoder().encode(["username": username])
+        let (data, _) = try await session.compatData(for: req)
+        let resp = try? JSONDecoder().decode(GenericResponse<String>.self, from: data)
+        if resp?.success != true { throw NetworkError.serverError(resp?.message ?? "发送失败") }
+    }
+
+    func verifyResetCode(baseURL: String, username: String, code: String) async throws {
+        guard let url = URL(string: "\(baseURL)/api/verify-reset-code") else { throw NetworkError.invalidURL }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+        req.httpBody = try? JSONEncoder().encode(["username": username, "verificationCode": code])
+        let (data, _) = try await session.compatData(for: req)
+        let resp = try? JSONDecoder().decode(GenericResponse<String>.self, from: data)
+        if resp?.success != true { throw NetworkError.serverError(resp?.message ?? "验证失败") }
+    }
+
+    func registerFirstUser(baseURL: String, username: String, password: String) async throws {
+        guard let url = URL(string: "\(baseURL)/api/register-first-user") else { throw NetworkError.invalidURL }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+        req.httpBody = try? JSONEncoder().encode(["username": username, "password": password])
+        let (data, response) = try await session.compatData(for: req)
+        guard let http = response as? HTTPURLResponse else { throw NetworkError.invalidResponse }
+        if http.statusCode != 200 {
+            let msg = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "注册失败"
+            throw NetworkError.serverError(msg)
+        }
     }
 
     func performLogout(baseURL: String) async throws {
@@ -235,13 +300,14 @@ final class NetworkService {
     func getApiTokenStatus(baseURL: String) async throws -> ApiTokenStatus {
         let url = try makeURL("\(baseURL)/api/system/apiTokenStatus")
         let resp: GenericResponse<ApiTokenStatus> = try await get(url)
-        return resp.data ?? ApiTokenStatus(token: nil, enabled: false, createdAt: nil, description: nil, tokenName: nil)
+        return resp.data ?? ApiTokenStatus(token: nil, enabled: false, createdAt: nil, description: nil, tokenName: nil, expiresAt: nil, daysUntilExpiration: nil, hasToken: nil, expirationDays: nil)
     }
 
-    func generateApiToken(baseURL: String) async throws -> ApiTokenStatus {
+    func generateApiToken(baseURL: String, tokenName: String, expirationDays: Int, description: String) async throws -> ApiTokenStatus {
+        struct Body: Encodable { let tokenName: String; let expirationDays: Int; let description: String }
         let url = try makeURL("\(baseURL)/api/system/generateApiToken")
-        let resp: GenericResponse<ApiTokenStatus> = try await post(url, body: [:])
-        return resp.data ?? ApiTokenStatus(token: nil, enabled: false, createdAt: nil, description: nil, tokenName: nil)
+        let resp: GenericResponse<ApiTokenStatus> = try await postJSON(url, body: Body(tokenName: tokenName, expirationDays: expirationDays, description: description))
+        return resp.data ?? ApiTokenStatus(token: nil, enabled: false, createdAt: nil, description: nil, tokenName: nil, expiresAt: nil, daysUntilExpiration: nil, hasToken: nil, expirationDays: nil)
     }
 
     func revokeApiToken(baseURL: String) async throws -> ActionResponse {
@@ -271,16 +337,16 @@ final class NetworkService {
 
     // MARK: - ARM Records
 
-    func getArmData(baseURL: String) async throws -> [ArmRegionRecord] {
+    func getArmData(baseURL: String) async throws -> ArmDataResponse {
         let url = try makeURL("\(baseURL)/resource/arm-data")
-        let resp: GenericResponse<[String: AnyCodable]> = try await get(url)
-        // armRecords is nested inside the data
-        if let dataMap = resp.data,
-           let records = dataMap["armRecords"]?.value as? [[String: Any]] {
-            let jsonData = try JSONSerialization.data(withJSONObject: records)
-            return try JSONDecoder().decode([ArmRegionRecord].self, from: jsonData)
-        }
-        return []
+        let resp: GenericResponse<ArmDataResponse> = try await get(url)
+        return resp.data ?? ArmDataResponse(armRecords: [], regionMap: [:])
+    }
+
+    func getMyRegions(baseURL: String) async throws -> [ArmRegionRecord] {
+        let url = try makeURL("\(baseURL)/resource/my-regions")
+        let resp: GenericResponse<MyRegionsResponse> = try await get(url)
+        return resp.data?.hasRecords ?? []
     }
 
     // MARK: - Boot
@@ -310,6 +376,133 @@ final class NetworkService {
         let (data, response) = try await session.compatData(for: req)
         try checkHTTP(response)
         return try decode(data)
+    }
+
+    // MARK: - Header / Common
+
+    func getCurrentUser(baseURL: String) async throws -> UserInfo {
+        let url = try makeURL("\(baseURL)/api/userInfo")
+        let resp: GenericResponse<UserInfo> = try await get(url)
+        guard let data = resp.data else { throw NetworkError.serverError(resp.message ?? "获取用户信息失败") }
+        return data
+    }
+
+    func getNotifications(baseURL: String, page: Int = 0, size: Int = 10) async throws -> NotificationPage {
+        let url = try makeURL("\(baseURL)/api/message/list", params: ["page": "\(page)", "size": "\(size)"])
+        let resp: GenericResponse<NotificationPage> = try await get(url)
+        return resp.data ?? NotificationPage(content: [], totalPages: 0, totalElements: 0, number: 0)
+    }
+
+    func getUnreadCount(baseURL: String) async throws -> Int {
+        let url = try makeURL("\(baseURL)/api/message/unread/count")
+        let resp: GenericResponse<Int> = try await get(url)
+        return resp.data ?? 0
+    }
+
+    func markAllNotificationsRead(baseURL: String) async throws {
+        _ = try await post(try makeURL("\(baseURL)/api/message/markAllRead"), body: [:]) as ActionResponse
+    }
+
+    func markNotificationRead(baseURL: String, id: Int64) async throws {
+        _ = try await post(try makeURL("\(baseURL)/api/message/markRead/\(id)"), body: [:]) as ActionResponse
+    }
+
+    func checkVersion(baseURL: String) async throws -> VersionCheckResult {
+        let url = try makeURL("\(baseURL)/api/version/check")
+        let resp: GenericResponse<VersionCheckResult> = try await get(url)
+        guard let data = resp.data else { throw NetworkError.serverError("版本检查失败") }
+        return data
+    }
+
+    // MARK: - Speed Test
+
+    func getOracleEndpoints(baseURL: String) async throws -> [OracleEndpoint] {
+        let url = try makeURL("\(baseURL)/api/getOracleEndpoint")
+        let resp: GenericResponse<[OracleEndpoint]> = try await get(url)
+        return resp.data ?? []
+    }
+
+    func getCurrentIp(baseURL: String) async throws -> String {
+        let url = try makeURL("\(baseURL)/api/getCurrentIp")
+        let resp: GenericResponse<String> = try await get(url)
+        return resp.data ?? "—"
+    }
+
+    // MARK: - Region Subscription
+
+    func getSubscribedRegions(baseURL: String, tenantId: Int64) async throws -> [SubscribedRegion] {
+        let url = try makeURL("\(baseURL)/tenants/subscribedRegions", params: ["tenantId": "\(tenantId)"])
+        let resp: GenericResponse<[SubscribedRegion]> = try await get(url)
+        return resp.data ?? []
+    }
+
+    func getAvailableRegions(baseURL: String, tenantId: Int64) async throws -> [AvailableRegion] {
+        let url = try makeURL("\(baseURL)/tenants/allRegion", params: ["tenantId": "\(tenantId)"])
+        let resp: GenericResponse<[AvailableRegion]> = try await get(url)
+        return resp.data ?? []
+    }
+
+    func subscribeRegion(baseURL: String, tenantId: Int64, regionKey: String) async throws -> ActionResponse {
+        return try await post(try makeURL("\(baseURL)/tenants/subscribeRegion"), body: [
+            "tenantId": "\(tenantId)", "regionKey": regionKey
+        ])
+    }
+
+    func syncTenant(baseURL: String, tenantId: Int64) async throws -> ActionResponse {
+        return try await post(try makeURL("\(baseURL)/tenants/sync"), body: ["tenantId": "\(tenantId)"])
+    }
+
+    func getTenantDetails(baseURL: String, page: Int = 0, size: Int = 100) async throws -> [TenantDetail] {
+        let url = try makeURL("\(baseURL)/tenants/regionList/json", params: ["page": "\(page)", "size": "\(size)"])
+        let resp: GenericResponse<[TenantDetail]> = try await get(url)
+        return resp.data ?? []
+    }
+
+    // MARK: - AI Model Config
+
+    func getAiTenants(baseURL: String) async throws -> [AiTenant] {
+        let url = try makeURL("\(baseURL)/system/ai/tenants")
+        return try await get(url)
+    }
+
+    func getAiModelsByTenant(baseURL: String, tenantId: String) async throws -> [AiModel] {
+        let url = try makeURL("\(baseURL)/system/ai/modelsByTenant", params: ["tenantId": tenantId])
+        return try await get(url)
+    }
+
+    func getAiConfigs(baseURL: String) async throws -> [AiModelConfig] {
+        let url = try makeURL("\(baseURL)/system/telegramAiConfigs")
+        return try await get(url)
+    }
+
+    private struct AddAiConfigBody: Encodable {
+        let tenantId: String; let modelId: String; let modelName: String
+        let provider: String; let enabled: Bool; let cloudType: Int; let userName: String
+    }
+
+    func addAiModelConfig(baseURL: String, tenantId: String, model: AiModel) async throws -> ActionResponse {
+        let body = AddAiConfigBody(tenantId: tenantId, modelId: model.id,
+            modelName: model.name ?? "", provider: model.provider ?? "",
+            enabled: true, cloudType: 1, userName: model.userName ?? "")
+        return try await postJSON(try makeURL("\(baseURL)/system/updateTelegramAiConfig"), body: body)
+    }
+
+    private struct ToggleAiConfigBody: Encodable { let id: Int64; let enabled: Bool }
+
+    func toggleAiModelConfig(baseURL: String, id: Int64, enabled: Bool) async throws -> ActionResponse {
+        return try await postJSON(try makeURL("\(baseURL)/system/updateTelegramAiConfig"),
+                                  body: ToggleAiConfigBody(id: id, enabled: enabled))
+    }
+
+    private struct BatchToggleBody: Encodable { let enabled: Bool }
+
+    func batchToggleAiConfigs(baseURL: String, enabled: Bool) async throws -> ActionResponse {
+        return try await postJSON(try makeURL("\(baseURL)/system/batchToggleTelegramAiConfigs"),
+                                  body: BatchToggleBody(enabled: enabled))
+    }
+
+    func deleteAiModelConfig(baseURL: String, id: Int64) async throws {
+        _ = try await delete(try makeURL("\(baseURL)/system/deleteTelegramAiConfig/\(id)"))
     }
 
     // MARK: - Generic HTTP helpers

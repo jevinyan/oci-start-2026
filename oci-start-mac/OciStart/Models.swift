@@ -11,6 +11,42 @@ struct GenericResponse<T: Decodable>: Decodable {
 
 // MARK: - Login
 
+struct LoginPageFlags {
+    var allowRegister = false
+    var githubEnabled = false
+    var googleEnabled = false
+}
+
+struct UserInfo: Decodable {
+    let username: String?
+    let nickname: String?
+    let email: String?
+}
+
+struct AppNotification: Identifiable, Decodable {
+    let id: Int64
+    let title: String?
+    let content: String?
+    let createTime: String?
+    let readStatus: Int?
+    var isUnread: Bool { (readStatus ?? 0) == 0 }
+}
+
+struct NotificationPage: Decodable {
+    let content: [AppNotification]?
+    let totalPages: Int?
+    let totalElements: Int64?
+    let number: Int?
+}
+
+struct VersionCheckResult: Decodable {
+    let currentVersion: String?
+    let latestVersion: String?
+    let hasNewVersion: Bool?
+    let downloadUrl: String?
+    let updateContent: String?
+}
+
 struct LoginSuccessResponse: Codable {
     let success: Bool?
     let redirectUrl: String?
@@ -175,6 +211,10 @@ struct ApiTokenStatus: Codable {
     let createdAt: String?
     let description: String?
     let tokenName: String?
+    let expiresAt: String?
+    let daysUntilExpiration: Int?
+    let hasToken: Bool?
+    let expirationDays: Int?
 }
 
 // MARK: - VPS Instance (monitoring view)
@@ -213,13 +253,28 @@ struct ArmRegionRecord: Identifiable, Codable {
     let regionName: String?
     let status: String?
     let createTime: String?
+    let openCount: Int?
+    let monthlyOpenCount: Int?
+    let openTime: String?
+    let lastNotifyTime: String?
+    let architectureType: String?
 
     var displayId: Int64 { id ?? 0 }
+    var isOpen: Bool { (openCount ?? 0) > 0 }
+}
+
+struct ArmDataResponse: Codable {
+    let armRecords: [ArmRegionRecord]?
+    let regionMap: [String: String]?
+}
+
+struct MyRegionsResponse: Codable {
+    let hasRecords: [ArmRegionRecord]?
 }
 
 // MARK: - Boot
 
-struct RegionItem: Codable, Identifiable {
+struct RegionItem: Codable, Identifiable, Hashable, Equatable {
     let id: Int64
     let region: String?
     let isHomeRegion: Bool?
@@ -253,4 +308,82 @@ struct NotifyConfig: Codable {
     var telegram: TelegramConfig?
     var dingTalk: DingTalkConfig?
     var bark: BarkConfig?
+}
+
+// MARK: - Speed Test
+
+struct OracleEndpoint: Codable, Identifiable, Equatable {
+    let code: String
+    let simpleName: String?
+    let endpoint: String?
+    var id: String { code }
+}
+
+// MARK: - Region Subscription
+
+struct SubscribedRegion: Identifiable, Codable {
+    let regionKey: String
+    let regionName: String?
+    let status: String?
+    let isHomeRegion: Bool?
+    var id: String { regionKey }
+    var displayName: String { regionName ?? regionKey }
+    var isReady: Bool {
+        let s = (status ?? "").uppercased()
+        return s == "READY" || s == "ACTIVE"
+    }
+}
+
+struct AvailableRegion: Identifiable, Codable {
+    let regionKey: String
+    let regionName: String?
+    let geographicalArea: String?
+    var id: String { regionKey }
+    var displayName: String { regionName ?? regionKey }
+}
+
+// MARK: - Tenant Region Detail (for TenantRegionListView)
+
+struct TenantDetail: Identifiable, Codable {
+    let id: Int64
+    let tenancyName: String?
+    let userName: String?
+    let defName: String?
+    let region: String?
+    let isHomeRegion: Bool?
+    let openBootFlag: Bool?
+    let apiSynced: Bool?
+    let cloudType: Int?
+    let createdAt: String?
+    var displayName: String { tenancyName ?? userName ?? "Tenant \(id)" }
+}
+
+// MARK: - AI Model Config
+
+struct AiTenant: Identifiable, Codable, Equatable, Hashable {
+    let id: String
+    let name: String?
+    var displayName: String { name ?? id }
+}
+
+struct AiModel: Identifiable, Codable {
+    let id: String
+    let name: String?
+    let provider: String?
+    let tenantId: String?
+    let userName: String?
+    var displayName: String { name ?? id }
+}
+
+struct AiModelConfig: Identifiable, Codable {
+    let id: Int64
+    let modelId: String?
+    let modelName: String?
+    let provider: String?
+    let tenantId: String?
+    let enabled: Bool?
+    let cloudType: Int?
+    let userName: String?
+    var displayName: String { modelName ?? modelId ?? "Unknown" }
+    var isEnabled: Bool { enabled == true }
 }
