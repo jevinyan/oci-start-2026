@@ -1,6 +1,7 @@
 # OCI-START Mac 开发任务清单
 
 > 每次开始新对话时，先读此文件了解进度，再继续开发。
+> 实现的页面风格和样式可以参考claude/codex的mac桌面版
 > 对应关系：web `templates/*.ftl` ↔ mac `OciStart/Views/*.swift`
 
 ---
@@ -74,8 +75,8 @@
 ### 优先级 低（EmbeddedPage 已可用，原生化收益低）
 - [x] `add_boot.ftl` → **AddBootView** (原生实现：租户/区域/快速/自定义模式/镜像/部署参数)
 - [x] `ai_model_config.ftl` → **AiModelConfigView** (原生实现：双面板，租户选择，模型添加，启用/禁用，批量操作)
-- [ ] `cf_manage.ftl` → EmbeddedPage `/dns/cloudflare` ✓可用
-- [ ] `chat.ftl` → EmbeddedPage `/ai/chat` ✓可用
+- [x] `cf_manage.ftl` → **CfManageView** (原生实现：域名选择/搜索、DNS 记录表格、添加/编辑/删除记录、同步、分页、API 配置弹窗)
+- [x] `chat.ftl` → **AiChatView** (原生实现：WebSocket 流式对话，租户/模型选择，Markdown 代码块，打字动画)
 - [ ] `domain_settings.ftl` → EmbeddedPage `/system/domainSettings` ✓可用
 - [ ] `eo_manage.ftl` → EmbeddedPage `/dns/edgeone` ✓可用
 - [ ] `full_machine_list.ftl` → EmbeddedPage `/tenants/bootList` ✓可用
@@ -136,6 +137,8 @@ OciStart/
     ├── ApiTokenView.swift
     ├── SettingsView.swift
     ├── MfaBackupView.swift
+    ├── AiChatView.swift       # AI 对话（WebSocket 流式 + Markdown 代码块）
+    ├── CfManageView.swift     # Cloudflare DNS 管理（含 AddCfRecordSheet / EditCfRecordSheet / CfConfigSheet）
     ├── SpeedTestView.swift    # ⚠️ 存根，待实现
     ├── SshTerminalView.swift  # ⚠️ 存根，待实现
     └── OciWebView.swift       # EmbeddedPage WKWebView 封装

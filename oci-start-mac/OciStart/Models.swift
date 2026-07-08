@@ -358,6 +358,73 @@ struct TenantDetail: Identifiable, Codable {
     var displayName: String { tenancyName ?? userName ?? "Tenant \(id)" }
 }
 
+// MARK: - Cloudflare DNS
+
+struct CfZone: Identifiable, Codable {
+    let id: String
+    let name: String?
+    let status: String?
+    var displayLabel: String { "\(name ?? id) (\(status ?? ""))" }
+}
+
+struct CfDnsRecord: Identifiable, Codable {
+    let id: String
+    let type: String?
+    let name: String?
+    let content: String?
+    let ttl: Int?
+    let proxied: Bool?
+}
+
+struct CfDnsRecordsPage: Codable {
+    let content: [CfDnsRecord]?
+    let currentPage: Int?
+    let totalPages: Int?
+    let totalElements: Int64?
+    let size: Int?
+}
+
+struct CloudflareConfig: Codable {
+    let enabled: Bool?
+    let apiToken: String?
+    let email: String?
+}
+
+// MARK: - AI Chat
+
+struct AiChatModel: Identifiable, Codable, Hashable, Equatable {
+    let id: String
+    let displayName: String?
+    let version: String?
+    var label: String {
+        if let v = version, !v.isEmpty { return "\(displayName ?? id) (\(v))" }
+        return displayName ?? id
+    }
+}
+
+struct AiChatModelsResponse: Codable {
+    let success: Bool?
+    let models: [AiChatModel]?
+    let message: String?
+}
+
+struct ChatMessage: Identifiable {
+    let id: UUID
+    let role: ChatRole
+    var content: String
+    let time: Date
+    var isStreaming: Bool
+    init(role: ChatRole, content: String, time: Date = Date(), isStreaming: Bool = false) {
+        self.id = UUID()
+        self.role = role
+        self.content = content
+        self.time = time
+        self.isStreaming = isStreaming
+    }
+}
+
+enum ChatRole { case user, assistant }
+
 // MARK: - AI Model Config
 
 struct AiTenant: Identifiable, Codable, Equatable, Hashable {

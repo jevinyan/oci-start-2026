@@ -10,12 +10,14 @@
 		011A5821FA4ACF0D6BB11F72 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA2B546A45B7BBD5255F88A0 /* ContentView.swift */; };
 		0687FEE9FAA9045AD0F146B5 /* ArmRecordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80AE2D53A22B36786849E479 /* ArmRecordsView.swift */; };
 		07D903B03A9FE2DC2698BABD /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EE26C35E75A61142F0198C7 /* SettingsView.swift */; };
+		10CD1750A8A7A3FD62442757 /* CfManageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C19C0E612255A2277C0D4CC /* CfManageView.swift */; };
 		118A50C03DC860D4F00E7EF8 /* Compat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34B5EA8612169EE6160C4CC /* Compat.swift */; };
 		17F41FE64BBB866774A2DAB9 /* InstanceDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30F0F148D7C12771290C91F /* InstanceDetailView.swift */; };
 		26CCE17CDA43B34612C629BE /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82E269083EF07C8139DFCA4 /* LoginView.swift */; };
 		38330015D842D5F4E5AE929D /* AiModelConfigView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 970C9610CD5BCD742405D9F5 /* AiModelConfigView.swift */; };
 		3C4CFDBA320AFAE7ADA26F36 /* PaginationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54EBFF2B562954686A7394D2 /* PaginationView.swift */; };
 		3C9698D9E6BEB172389FDCF1 /* NotificationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 821A8D8B74E3A8C328271492 /* NotificationSettingsView.swift */; };
+		43254AE12390FE381AA3E77A /* AiChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2DFFAAF03B4490074119DBC /* AiChatView.swift */; };
 		5FCBF68BFE25B94E12B222ED /* OciWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F237D61FA3F78523193BE551 /* OciWebView.swift */; };
 		67C7526975FDCA778FF49AF4 /* NotificationsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CD2D5CB94DAB00C56E762AB /* NotificationsPanel.swift */; };
 		6904910718F065B0A76CDE8A /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D177E751FDF362B925CDF0 /* AppState.swift */; };
@@ -64,6 +66,7 @@
 		7CD6BCE86796CA485FF8DAC2 /* MfaBackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MfaBackupView.swift; sourceTree = "<group>"; };
 		80AE2D53A22B36786849E479 /* ArmRecordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArmRecordsView.swift; sourceTree = "<group>"; };
 		821A8D8B74E3A8C328271492 /* NotificationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsView.swift; sourceTree = "<group>"; };
+		8C19C0E612255A2277C0D4CC /* CfManageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CfManageView.swift; sourceTree = "<group>"; };
 		970C9610CD5BCD742405D9F5 /* AiModelConfigView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiModelConfigView.swift; sourceTree = "<group>"; };
 		9C1186E531668AA46A22D922 /* BackendManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendManager.swift; sourceTree = "<group>"; };
 		A34B5EA8612169EE6160C4CC /* Compat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Compat.swift; sourceTree = "<group>"; };
@@ -72,6 +75,7 @@
 		B4CC9D5ABD2430830FA02659 /* AddTenantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTenantView.swift; sourceTree = "<group>"; };
 		B82E269083EF07C8139DFCA4 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		C1D177E751FDF362B925CDF0 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		C2DFFAAF03B4490074119DBC /* AiChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiChatView.swift; sourceTree = "<group>"; };
 		C30F0F148D7C12771290C91F /* InstanceDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstanceDetailView.swift; sourceTree = "<group>"; };
 		C75CB72B0D5DA39ED87A1F1D /* InstancesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstancesView.swift; sourceTree = "<group>"; };
 		CA2B546A45B7BBD5255F88A0 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -112,9 +116,11 @@
 				6CA3EEF12C4E8E8D50D2FE53 /* AboutView.swift */,
 				A42DBC5F04DA3C4EA0674B15 /* AddBootView.swift */,
 				B4CC9D5ABD2430830FA02659 /* AddTenantView.swift */,
+				C2DFFAAF03B4490074119DBC /* AiChatView.swift */,
 				970C9610CD5BCD742405D9F5 /* AiModelConfigView.swift */,
 				DF2E8306E9AA8137ABD17173 /* ApiTokenView.swift */,
 				80AE2D53A22B36786849E479 /* ArmRecordsView.swift */,
+				8C19C0E612255A2277C0D4CC /* CfManageView.swift */,
 				CA2B546A45B7BBD5255F88A0 /* ContentView.swift */,
 				3CAEE4D12BBD01CE9559258F /* DashboardView.swift */,
 				C30F0F148D7C12771290C91F /* InstanceDetailView.swift */,
@@ -234,12 +240,14 @@
 				CF4D7F1445C351FC848E1ED3 /* AboutView.swift in Sources */,
 				B115FFFA5B97560C6CE0BD2B /* AddBootView.swift in Sources */,
 				BC548636FB02FD6A030FF434 /* AddTenantView.swift in Sources */,
+				43254AE12390FE381AA3E77A /* AiChatView.swift in Sources */,
 				38330015D842D5F4E5AE929D /* AiModelConfigView.swift in Sources */,
 				A6AB007B305316E845C8DA95 /* ApiTokenView.swift in Sources */,
 				6904910718F065B0A76CDE8A /* AppState.swift in Sources */,
 				0687FEE9FAA9045AD0F146B5 /* ArmRecordsView.swift in Sources */,
 				72E8EA9A028C8B8BF837EFC0 /* AuthService.swift in Sources */,
 				AF633841DB8B14E4DFC6B40D /* BackendManager.swift in Sources */,
+				10CD1750A8A7A3FD62442757 /* CfManageView.swift in Sources */,
 				118A50C03DC860D4F00E7EF8 /* Compat.swift in Sources */,
 				011A5821FA4ACF0D6BB11F72 /* ContentView.swift in Sources */,
 				CD8AD96EB04EF3DE3CE9F830 /* DashboardView.swift in Sources */,
@@ -315,7 +323,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -377,7 +385,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -405,7 +413,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.doubledimple.ocistart;
 				PRODUCT_NAME = OciStart;
@@ -431,7 +439,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.doubledimple.ocistart;
 				PRODUCT_NAME = OciStart;

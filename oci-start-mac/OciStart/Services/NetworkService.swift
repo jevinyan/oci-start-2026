@@ -465,6 +465,12 @@ final class NetworkService {
         return try await get(url)
     }
 
+    func fetchChatModels(baseURL: String, tenantId: String) async throws -> [AiChatModel] {
+        let url = try makeURL("\(baseURL)/ai/models", params: ["tenantId": tenantId])
+        let resp: AiChatModelsResponse = try await get(url)
+        return resp.models ?? []
+    }
+
     func getAiModelsByTenant(baseURL: String, tenantId: String) async throws -> [AiModel] {
         let url = try makeURL("\(baseURL)/system/ai/modelsByTenant", params: ["tenantId": tenantId])
         return try await get(url)
@@ -503,6 +509,85 @@ final class NetworkService {
 
     func deleteAiModelConfig(baseURL: String, id: Int64) async throws {
         _ = try await delete(try makeURL("\(baseURL)/system/deleteTelegramAiConfig/\(id)"))
+    }
+
+    // MARK: - Cloudflare DNS
+
+    func getCfZones(baseURL: String) async throws -> [CfZone] {
+        let url = try makeURL("\(baseURL)/dns/cloudflare/api/zones")
+        let resp: GenericResponse<[CfZone]> = try await get(url)
+        return resp.data ?? []
+    }
+
+    func getCfDnsRecords(baseURL: String, zoneId: String, page: Int = 0, size: Int = 20,
+                         searchName: String? = nil, searchContent: String? = nil) async throws -> CfDnsRecordsPage {
+        var params: [String: String] = ["zoneId": zoneId, "page": "\(page)", "size": "\(size)"]
+        if let n = searchName, !n.isEmpty { params["searchName"] = n }
+        if let c = searchContent, !c.isEmpty { params["searchContent"] = c }
+        let url = try makeURL("\(baseURL)/dns/cloudflare/api/records", params: params)
+        let resp: GenericResponse<CfDnsRecordsPage> = try await get(url)
+        return resp.data ?? CfDnsRecordsPage(content: [], currentPage: 0, totalPages: 1, totalElements: 0, size: size)
+    }
+
+    private struct CfAddRecordBody: Encodable {
+        let zoneId: String; let type: String; let name: String
+        let content: String; let ttl: Int; let proxied: Bool
+    }
+
+    func addCfDnsRecord(baseURL: String, zoneId: String, type: String, name: String,
+                        content: String, ttl: Int, proxied: Bool) async throws -> ActionResponse {
+        let body = CfAddRecordBody(zoneId: zoneId, type: type, name: name, content: content, ttl: ttl, proxied: proxied)
+        return try await postJSON(try makeURL("\(baseURL)/dns/cloudflare/api/records"), body: body)
+    }
+
+    private struct CfUpdateRecordBody: Encodable {
+        let content: String; let recordType: String; let recordName: String
+        let ttl: Int; let zoneId: String; let proxied: Bool
+    }
+
+    func updateCfDnsRecord(baseURL: String, recordId: String, zoneId: String, content: String,
+                           recordType: String, recordName: String, ttl: Int, proxied: Bool) async throws -> ActionResponse {
+        let body = CfUpdateRecordBody(content: content, recordType: recordType, recordName: recordName,
+                                      ttl: ttl, zoneId: zoneId, proxied: proxied)
+        return try await putJSON(try makeURL("\(baseURL)/dns/cloudflare/api/records/\(recordId)"), body: body)
+    }
+
+    func deleteCfDnsRecord(baseURL: String, recordId: String, zoneId: String) async throws -> ActionResponse {
+        let url = try makeURL("\(baseURL)/dns/cloudflare/api/records/\(recordId)", params: ["zoneId": zoneId])
+        var req = URLRequest(url: url)
+        req.httpMethod = "DELETE"
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+        let (data, response) = try await session.compatData(for: req)
+        try checkHTTP(response)
+        return try decode(data)
+    }
+
+    private struct CfSyncBody: Encodable { let zoneId: String; let domainName: String }
+
+    func syncCfZone(baseURL: String, zoneId: String, zoneName: String) async throws -> ActionResponse {
+        let body = CfSyncBody(zoneId: zoneId, domainName: zoneName)
+        return try await postJSON(try makeURL("\(baseURL)/dns/cloudflare/api/zones/\(zoneId)/sync"), body: body)
+    }
+
+    func getCfConfig(baseURL: String) async throws -> CloudflareConfig {
+        let url = try makeURL("\(baseURL)/api/system/cloudflareConfig")
+        let resp: GenericResponse<CloudflareConfig> = try await get(url)
+        return resp.data ?? CloudflareConfig(enabled: false, apiToken: nil, email: nil)
+    }
+
+    private struct CfConfigBody: Encodable { let enabled: Bool; let apiToken: String; let email: String }
+
+    func saveCfConfig(baseURL: String, enabled: Bool, apiToken: String, email: String) async throws -> ActionResponse {
+        let body = CfConfigBody(enabled: enabled, apiToken: apiToken, email: email)
+        return try await postJSON(try makeURL("\(baseURL)/api/system/updateCloudflareConfig"), body: body)
+    }
+
+    private struct CfTestBody: Encodable { let apiToken: String; let email: String }
+
+    func testCfConnection(baseURL: String, apiToken: String, email: String) async throws -> ActionResponse {
+        let body = CfTestBody(apiToken: apiToken, email: email)
+        return try await postJSON(try makeURL("\(baseURL)/api/system/testCloudflareConnection"), body: body)
     }
 
     // MARK: - Generic HTTP helpers
@@ -549,7 +634,7 @@ final class NetworkService {
         catch { throw NetworkError.networkError(error) }
     }
 
-    private func putJSON<T: Decodable, B: Encodable>(_ url: URL, body: B) async throws -> T {
+    func putJSON<T: Decodable, B: Encodable>(_ url: URL, body: B) async throws -> T {
         var req = URLRequest(url: url)
         req.httpMethod = "PUT"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
